@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surat Jalan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d6e6ff;color:#000;font:11pt Arial,Helvetica,sans-serif}
+.bar{position:sticky;top:0;border-bottom:5px solid #ffcc00;background:#0b4ea2;padding:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button,.btn{font:inherit;padding:8px 14px;border:0;border-radius:4px;background:#ffcc00;color:#06305f;font-weight:bold;cursor:pointer}
+#cetak{background:#fff;color:#0b4ea2}
+.sheet{width:210mm;min-height:297mm;margin:16px auto;padding:14mm;background:#fff}
+#kop{width:100%;display:none;margin-bottom:12px}
+#kopKosong{border:2px dashed #999;padding:20px;text-align:center;color:#666;margin-bottom:12px}
+h1{color:#0b4ea2;text-align:center;font-size:16pt;letter-spacing:1px;margin:8px 0 14px}
+.info{display:grid;grid-template-columns:32mm 1fr;gap:5px;margin-bottom:14px}
+input{font:inherit;border:0;border-bottom:1px solid #999;width:100%;background:none;color:#000}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:0;padding:5px;vertical-align:top;overflow-wrap:anywhere}
+th{background:#ffe680;border-block:1px solid #000}
+tr>:first-child{border-left:1px solid #000}
+tr>:nth-child(4){border-right:1px solid #000}
+tbody tr:last-child td:not(.x){border-bottom:1px solid #000}
+.cek{display:inline-block;width:4mm;height:4mm;border:1px solid #000}
+td:nth-child(4){text-align:center}
+.ttd{display:flex;justify-content:space-between;margin-top:20px;text-align:center;break-inside:avoid}
+.ttd>div{width:55mm}
+.ttd .nama{margin-top:24mm;border-bottom:1px solid #000;min-height:1.4em}
+tbody{counter-reset:no}
+tbody tr{counter-increment:no;break-inside:avoid}
+td.no{text-align:center}
+td.no::before{content:counter(no)}
+td.qty{text-align:center}
+.x{width:12mm;border:0;text-align:center}
+.x button{padding:0 6px;background:#fde3e3}
+.notes{margin-top:14px;break-inside:avoid}
+#notes{border:1px solid #000;min-height:28mm;padding:6px;white-space:pre-wrap}
+[contenteditable]:focus,input:focus{outline:2px solid #2b7de9}
+@page{size:A4;margin:12mm}
+@media print{
+ h1{color:#000}
+ th{background:#fff}
+ #kop{filter:grayscale(1)}
+ body{background:#fff}
+ .bar,.x,#kopKosong{display:none}
+ .sheet{width:auto;min-height:0;margin:0;padding:0}
+ input{border:0}
+ tbody tr:has(td:nth-child(2):empty) .cek{visibility:hidden}
+ th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media screen and (max-width:800px){.sheet{width:auto;margin:0;padding:12px}}
+</style>
+</head>
+<body>
+<div class="bar">
+ <label class="btn">Pilih gambar kop surat<input type="file" id="file" accept="image/*" hidden></label>
+ <button id="tambah">Tambah barang</button>
+ <button id="baru">Surat baru</button>
+ <button id="cetak">Cetak / simpan PDF</button>
+</div>
+<main class="sheet">
+ <img id="kop" alt="Kop surat">
+ <div id="kopKosong">Kop surat akan tampil di sini</div>
+ <h1>SURAT JALAN</h1>
+ <div class="info">
+  <label for="event">Nama event</label><input id="event">
+  <label for="tgl">Tanggal event</label><input id="tgl" type="date">
+  <label for="klien">Nama klien</label><input id="klien">
+  <label for="telp">Kontak telp</label><input id="telp" type="tel">
+  <label for="venue">Venue</label><input id="venue">
+ </div>
+ <table>
+  <colgroup><col style="width:12mm"><col><col style="width:24mm"><col style="width:20mm"><col class="x"></colgroup>
+  <thead><tr><th>No</th><th>Keterangan barang</th><th>Kuantitas</th><th>Ceklis</th><th class="x"></th></tr></thead>
+  <tbody id="isi"></tbody>
+ </table>
+ <div class="notes"><b>Notes:</b><div id="notes" contenteditable="true"></div></div>
+ <div class="ttd">
+  <div>Tim Bens,<div class="nama" contenteditable="true"></div></div>
+  <div>Klien,<div class="nama" contenteditable="true"></div></div>
+ </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function baris() {
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td class="no"></td><td contenteditable="true"></td><td class="qty" contenteditable="true"></td><td><span class="cek"></span></td><td class="x"><button title="Hapus baris">×</button></td>';
+  tr.querySelector('button').onclick = () => tr.remove();
+  $('isi').appendChild(tr);
+}
+function tampilKop(src) {
+  $('kop').src = src;
+  $('kop').style.display = 'block';
+  $('kopKosong').style.display = 'none';
+}
+$('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    tampilKop(r.result);
+    try { localStorage.setItem('kop', r.result); } catch (err) {}
+  };
+  r.readAsDataURL(f);
+};
+$('tambah').onclick = baris;
+let siapHapus = false;
+$('baru').onclick = () => {
+  if (!siapHapus) {
+    siapHapus = true;
+    $('baru').textContent = 'Klik lagi untuk mengosongkan';
+    setTimeout(() => { siapHapus = false; $('baru').textContent = 'Surat baru'; }, 3000);
+    return;
+  }
+  document.querySelectorAll('.info input').forEach(i => i.value = '');
+  $('isi').innerHTML = '';
+  $('notes').textContent = '';
+  document.querySelectorAll('.nama').forEach(n => n.textContent = '');
+  for (let i = 0; i < 5; i++) baris();
+};
+$('cetak').onclick = () => window.print();
+for (let i = 0; i < 5; i++) baris();
+try { const k = localStorage.getItem('kop'); if (k) tampilKop(k); } catch (err) {}
+</script>
+</body>
+</html>
